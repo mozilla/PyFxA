@@ -494,6 +494,17 @@ class TestScopeMatch(unittest.TestCase):
         self.assertFalse(scope_matches(['abc:xyz'], ['abc']))
         self.assertFalse(scope_matches(['abc:xyz', 'def'], ['abc', 'def']))
 
+    def test_url_scope_requires_a_host(self):
+        required = 'https://identity.mozilla.com/apps/oldsync'
+        for scope in ('https:', 'https:/'):
+            with self.subTest(scope=scope):
+                self.assertFalse(scope_matches([scope], required))
+                self.assertFalse(scope_matches([scope + '#read'], required + '#read'))
+
+    def test_malformed_scope_does_not_block_a_valid_parent(self):
+        parent = 'https://identity.mozilla.com/apps'
+        self.assertTrue(scope_matches(['https://[', parent], parent + '/oldsync'))
+
     def test_published_test_vectors_for_valid_matches(self):
         VALID_MATCHES = [
             ['profile:write', 'profile'],

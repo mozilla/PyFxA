@@ -137,6 +137,13 @@ def _match_url_scope(provided, required):
     # Pop the hash fragments
     (prov_url, prov_hash) = (provided.rsplit('#', 1) + [None])[:2]
     (req_url, req_hash) = (required.rsplit('#', 1) + [None])[:2]
+    # Hostname required, otherwise startswith below would match https and
+    # https:/
+    try:
+        if not urlparse(prov_url).hostname:
+            return False
+    except ValueError:
+        return False
     # Provided URL must be a prefix of required.
     if req_url != prov_url:
         if not (req_url.startswith(prov_url + '/')):
