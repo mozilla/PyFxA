@@ -10,8 +10,8 @@ from unittest import mock
 
 import fxa.errors
 from fxa.cache import MemoryCache
-from fxa.oauth import Client, scope_matches
-from fxa._utils import _decoded
+from fxa.oauth import Client, scope_matches, TOKEN_HMAC_SECRET
+from fxa._utils import _decoded, get_hmac
 from fxa.tests.utils import unittest
 
 from urllib.parse import urlparse, parse_qs
@@ -622,6 +622,14 @@ class TestCachedClient(unittest.TestCase):
                 verification = self.client.verify_token(token='abc')
                 self.assertFalse(mocked_set.called)
                 self.assertDictEqual(verification, json.loads(self.body))
+
+    def test_client_verify_token_revalidates_scopes_on_cache_hit(self):
+        key = 'fxa.oauth.verify_token:%s:%s' % (
+            get_hmac('abc', TOKEN_HMAC_SECRET), 'profile')
+        self.client.cache.set(key, json.dumps({
+            'user': 'alice', 'scope': ['write'], 'client_id': 'abc'}))
+        with self.assertRaises(fxa.errors.ScopeMismatchError):
+            self.client.verify_token(token='abc', scope='profile')
 
     @responses.activate
     def test_client_verify_code_cached_value_is_not_used_if_no_cache(self):
