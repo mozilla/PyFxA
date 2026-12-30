@@ -122,7 +122,7 @@ def _match_shortname_scope(provided, required):
     elif prov_names[-1] == 'write':
         prov_names.pop()
     # Provided names must be a prefix of required names.
-    if len(prov_names) > len(req_names):
+    if not prov_names or len(prov_names) > len(req_names):
         return False
     for (p, r) in zip(prov_names, req_names):
         if p != r:
@@ -146,7 +146,8 @@ def _match_url_scope(provided, required):
         return False
     # Provided URL must be a prefix of required.
     if req_url != prov_url:
-        if not (req_url.startswith(prov_url + '/')):
+        prefix = prov_url if prov_url.endswith('/') else prov_url + '/'
+        if not req_url.startswith(prefix):
             return False
     # If hash is provided, it must match that required.
     if prov_hash:

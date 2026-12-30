@@ -505,6 +505,16 @@ class TestScopeMatch(unittest.TestCase):
         parent = 'https://identity.mozilla.com/apps'
         self.assertTrue(scope_matches(['https://[', parent], parent + '/oldsync'))
 
+    def test_write_only_scope_does_not_match_every_shortname_scope(self):
+        self.assertFalse(scope_matches(['write'], 'profile'))
+        self.assertFalse(scope_matches(['write'], 'profile:email'))
+        self.assertFalse(scope_matches(['write'], 'profile:write'))
+        self.assertFalse(scope_matches(['write'], 'basket:write'))
+
+    def test_url_scope_with_trailing_slash_matches_child_scope(self):
+        parent = 'https://identity.mozilla.com/apps/'
+        self.assertTrue(scope_matches([parent], parent + 'oldsync'))
+
     def test_published_test_vectors_for_valid_matches(self):
         VALID_MATCHES = [
             ['profile:write', 'profile'],
