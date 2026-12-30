@@ -10,8 +10,8 @@ from unittest import mock
 
 import fxa.errors
 from fxa.cache import MemoryCache
-from fxa.oauth import Client, scope_matches
-from fxa._utils import _decoded
+from fxa.oauth import Client, scope_matches, TOKEN_HMAC_SECRET
+from fxa._utils import _decoded, get_hmac
 from fxa.tests.utils import unittest
 
 from urllib.parse import urlparse, parse_qs
@@ -505,6 +505,16 @@ class TestScopeMatch(unittest.TestCase):
         parent = 'https://identity.mozilla.com/apps'
         self.assertTrue(scope_matches(['https://[', parent], parent + '/oldsync'))
 
+    def test_write_only_scope_does_not_match_every_shortname_scope(self):
+        self.assertFalse(scope_matches(['write'], 'profile'))
+        self.assertFalse(scope_matches(['write'], 'profile:email'))
+        self.assertFalse(scope_matches(['write'], 'profile:write'))
+        self.assertFalse(scope_matches(['write'], 'basket:write'))
+
+    def test_url_scope_with_trailing_slash_matches_child_scope(self):
+        parent = 'https://identity.mozilla.com/apps/'
+        self.assertTrue(scope_matches([parent], parent + 'oldsync'))
+
     def test_published_test_vectors_for_valid_matches(self):
         VALID_MATCHES = [
             ['profile:write', 'profile'],
@@ -612,6 +622,14 @@ class TestCachedClient(unittest.TestCase):
                 verification = self.client.verify_token(token='abc')
                 self.assertFalse(mocked_set.called)
                 self.assertDictEqual(verification, json.loads(self.body))
+
+    def test_client_verify_token_revalidates_scopes_on_cache_hit(self):
+        key = 'fxa.oauth.verify_token:%s:%s' % (
+            get_hmac('abc', TOKEN_HMAC_SECRET), 'profile')
+        self.client.cache.set(key, json.dumps({
+            'user': 'alice', 'scope': ['write'], 'client_id': 'abc'}))
+        with self.assertRaises(fxa.errors.ScopeMismatchError):
+            self.client.verify_token(token='abc', scope='profile')
 
     @responses.activate
     def test_client_verify_code_cached_value_is_not_used_if_no_cache(self):

@@ -287,15 +287,15 @@ class Client:
                 error_msg = f'{missing_attrs} missing in OAuth response'
                 raise OutOfProtocolError(error_msg)
 
-            if scope is not None:
-                authorized_scope = resp['scope']
-                if not scope_matches(authorized_scope, scope):
-                    raise ScopeMismatchError(authorized_scope, scope)
-
             if self.cache is not None:
                 self.cache.set(key, json.dumps(resp))
         else:
             resp = json.loads(resp)
+
+        if scope is not None:
+            authorized_scope = resp['scope']
+            if not scope_matches(authorized_scope, scope):
+                raise ScopeMismatchError(authorized_scope, scope)
 
         return resp
 
